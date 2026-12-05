@@ -1,0 +1,31 @@
+{
+  "name": "kiranexa-ai-office",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kiranexa AI Office - simulasi kantor virtual 2D (static export untuk GitHub Pages)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "preview": "npx --yes serve@latest out"
+  },
+  "dependencies": {
+    "framer-motion": "^12.0.0",
+    "lucide-react": ">=0.468.0",
+    "next": "^15.5.0",
+    "phaser": "^3.90.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.6.0"
+  }
+}
