@@ -121,6 +121,8 @@ export interface Settings {
   aiAccessToken: string;
   /** Passcode khusus owner untuk masuk ke workspace */
   ownerPasscode: string;
+  /** Jobdesk / SOP (.md) kustom per ID karyawan (mendukung @mention) */
+  customJobdesks: Record<string, string>;
 }
 
 export interface OwnerSession {

@@ -9,6 +9,7 @@ import {
   DEFAULT_SETTINGS,
   MAX_HISTORY,
   MAX_LOGS,
+  buildDefaultCustomJobdesks,
   buildDefaultEmployeeModels,
   loadPersisted,
   sanitizeOwnerSession,
@@ -19,6 +20,7 @@ import { PRIORITY_LABEL, type TaskInput } from '@/lib/tasks';
 import { playSound } from '@/lib/sound';
 import { clamp, uid } from '@/lib/utils';
 import { askEmployeeInMeeting } from '@/services/aiOfficeService';
+import { EMPLOYEE_SKILL_MD, getEmployeeSkillMd } from '@/lib/employee-skills';
 import type { Employee, LogEntry, LogKind, MeetingMessage, OwnerSession, Settings, Task } from '@/types';
 
 export const engine = new SimulationEngine();
@@ -59,6 +61,8 @@ interface SimulationState {
   togglePaused: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setEmployeeModel: (employeeId: string, model: string) => void;
+  setEmployeeJobdesk: (employeeId: string, jobdeskMd: string) => void;
+  resetEmployeeJobdesk: (employeeId: string) => void;
   applyModelToAllEmployees: (model: string) => void;
   loginOwnerPasscode: (passcode: string) => { ok: boolean; error?: string };
   logoutOwner: () => void;
@@ -181,7 +185,7 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
   employees: createInitialEmployees(),
   tasks: [],
   logs: [],
-  settings: { ...DEFAULT_SETTINGS, employeeModels: buildDefaultEmployeeModels() },
+  settings: { ...DEFAULT_SETTINGS, employeeModels: buildDefaultEmployeeModels(), customJobdesks: buildDefaultCustomJobdesks() },
   ownerSession: { ...DEFAULT_OWNER_SESSION },
   paused: false,
   simTime: 0,
@@ -279,6 +283,43 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
       });
       saveConfigBackup(nextSettings);
       return { settings: nextSettings };
+    }),
+
+  setEmployeeJobdesk: (employeeId, jobdeskMd) =>
+    set((s) => {
+      const nextSettings = sanitizeSettings({
+        ...s.settings,
+        customJobdesks: {
+          ...s.settings.customJobdesks,
+          [employeeId]: jobdeskMd,
+        },
+      });
+      saveConfigBackup(nextSettings);
+      return {
+        settings: nextSettings,
+        employees: s.employees.map((e) =>
+          e.id === employeeId ? { ...e, skillMd: getEmployeeSkillMd(employeeId, jobdeskMd) } : e,
+        ),
+      };
+    }),
+
+  resetEmployeeJobdesk: (employeeId) =>
+    set((s) => {
+      const defaultMd = EMPLOYEE_SKILL_MD[employeeId] ?? '';
+      const nextSettings = sanitizeSettings({
+        ...s.settings,
+        customJobdesks: {
+          ...s.settings.customJobdesks,
+          [employeeId]: defaultMd,
+        },
+      });
+      saveConfigBackup(nextSettings);
+      return {
+        settings: nextSettings,
+        employees: s.employees.map((e) =>
+          e.id === employeeId ? { ...e, skillMd: defaultMd } : e,
+        ),
+      };
     }),
 
   loginOwnerPasscode: (passcode) => {
@@ -530,6 +571,7 @@ export const useSimulationStore = create<SimulationState>()((set, get) => ({
       const next = {
         ...DEFAULT_SETTINGS,
         employeeModels: buildDefaultEmployeeModels(DEFAULT_AI_MODEL),
+        customJobdesks: buildDefaultCustomJobdesks(),
       };
       saveConfigBackup(next);
       return { settings: next };

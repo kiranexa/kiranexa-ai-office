@@ -1,5 +1,6 @@
 import type { ActivityEntry, LogEntry, LogKind, OwnerSession, Settings, Task, TaskPriority, TaskStatus } from '@/types';
 import { EMPLOYEE_IDS } from './employees';
+import { EMPLOYEE_SKILL_MD } from './employee-skills';
 
 export const STORAGE_KEY = 'kiranexa-ai-office:v1';
 export const CONFIG_BACKUP_KEY = 'kiranexa-ai-office:config-backup';
@@ -18,6 +19,15 @@ export function buildDefaultEmployeeModels(defaultModel: string = DEFAULT_AI_MOD
   return out;
 }
 
+
+export function buildDefaultCustomJobdesks(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const id of EMPLOYEE_IDS) {
+    out[id] = EMPLOYEE_SKILL_MD[id] ?? '';
+  }
+  return out;
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   companyName: 'Kiranexa Tech Solution',
   soundEnabled: false,
@@ -29,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   liveAiMeeting: true,
   aiAccessToken: ENV_ANON_KEY,
   ownerPasscode: DEFAULT_OWNER_PASSCODE,
+  customJobdesks: buildDefaultCustomJobdesks(),
 };
 
 export const DEFAULT_OWNER_SESSION: OwnerSession = {
@@ -87,6 +98,14 @@ export function sanitizeTask(v: unknown): Task | null {
   if (status === 'completed') elapsedMs = durationMs;
   const deadline = typeof v.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.deadline) ? v.deadline : null;
   const createdAt = num(v.createdAt, Date.now(), 0, 8.64e15);
+  const customJobdesks = buildDefaultCustomJobdesks();
+  if (isObj(v.customJobdesks)) {
+    for (const id of EMPLOYEE_IDS) {
+      const jd = str(v.customJobdesks[id], '', 4000);
+      if (jd.trim()) customJobdesks[id] = jd;
+    }
+  }
+
   return {
     id,
     title,
@@ -110,6 +129,14 @@ function sanitizeLog(v: unknown): LogEntry | null {
   if (!id || !text) return null;
   const empId = typeof v.empId === 'string' && EMPLOYEE_IDS.includes(v.empId) ? v.empId : null;
   const kind = LOG_KINDS.includes(v.kind as LogKind) ? (v.kind as LogKind) : 'system';
+  const customJobdesks = buildDefaultCustomJobdesks();
+  if (isObj(v.customJobdesks)) {
+    for (const id of EMPLOYEE_IDS) {
+      const jd = str(v.customJobdesks[id], '', 4000);
+      if (jd.trim()) customJobdesks[id] = jd;
+    }
+  }
+
   return { id, time: num(v.time, Date.now(), 0, 8.64e15), empId, text, kind };
 }
 
@@ -127,7 +154,7 @@ function sanitizeHistory(v: unknown): ActivityEntry[] {
 }
 
 export function sanitizeSettings(v: unknown): Settings {
-  if (!isObj(v)) return { ...DEFAULT_SETTINGS, employeeModels: buildDefaultEmployeeModels() };
+  if (!isObj(v)) return { ...DEFAULT_SETTINGS, employeeModels: buildDefaultEmployeeModels(), customJobdesks: buildDefaultCustomJobdesks() };
   const speed = v.speed === 2 || v.speed === 4 ? v.speed : 1;
   const name = str(v.companyName, DEFAULT_SETTINGS.companyName, 40).trim();
   const aiEndpointUrl = str(v.aiEndpointUrl, ENV_ENDPOINT, 240).trim() || ENV_ENDPOINT;
@@ -143,6 +170,14 @@ export function sanitizeSettings(v: unknown): Settings {
     }
   }
 
+  const customJobdesks = buildDefaultCustomJobdesks();
+  if (isObj(v.customJobdesks)) {
+    for (const id of EMPLOYEE_IDS) {
+      const jd = str(v.customJobdesks[id], '', 4000);
+      if (jd.trim()) customJobdesks[id] = jd;
+    }
+  }
+
   return {
     companyName: name || DEFAULT_SETTINGS.companyName,
     soundEnabled: typeof v.soundEnabled === 'boolean' ? v.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
@@ -154,6 +189,7 @@ export function sanitizeSettings(v: unknown): Settings {
     liveAiMeeting: typeof v.liveAiMeeting === 'boolean' ? v.liveAiMeeting : DEFAULT_SETTINGS.liveAiMeeting,
     aiAccessToken,
     ownerPasscode,
+    customJobdesks,
   };
 }
 
@@ -163,6 +199,14 @@ export function sanitizeOwnerSession(v: unknown): OwnerSession {
   const label = str(v.label, '', 60).trim() || (authenticated ? 'Owner Kiranexa' : '');
   const method = authenticated ? 'passcode' : null;
   const loginAt = typeof v.loginAt === 'number' && Number.isFinite(v.loginAt) ? v.loginAt : null;
+  const customJobdesks = buildDefaultCustomJobdesks();
+  if (isObj(v.customJobdesks)) {
+    for (const id of EMPLOYEE_IDS) {
+      const jd = str(v.customJobdesks[id], '', 4000);
+      if (jd.trim()) customJobdesks[id] = jd;
+    }
+  }
+
   return { authenticated, label, method, loginAt };
 }
 
